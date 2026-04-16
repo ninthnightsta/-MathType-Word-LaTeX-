@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>中文数学口语 → MathType / Word / LaTeX 转换器</title>
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+  <style>
+    :root {
+      --bg: #f5f8ff;
+      --panel: rgba(255,255,255,0.95);
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #d8e1ef;
+      --primary: #2563eb;
+      --primary-2: #3b82f6;
+      --success: #059669;
+      --success-2: #10b981;
+      --secondary: #475569;
+      --secondary-2: #64748b;
+      --warn: #b45309;
+      --warn-2: #d97706;
+      --active: #e8f0ff;
+      --shadow: 0 12px 32px rgba(15,23,42,0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,0.12), transparent 24%),
+        radial-gradient(circle at top right, rgba(16,185,129,0.10), transparent 20%),
+        linear-gradient(180deg, #f8fbff 0%, #f3f7fc 100%);
+    }
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 28px 24px 40px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 38px;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+    }
+    .creator {
+      font-size: 14px;
+      color: #475569;
+      background: rgba(255,255,255,0.88);
+      border: 1px solid rgba(209,213,219,0.9);
+      border-radius: 999px;
+      padding: 8px 14px;
+      box-shadow: 0 8px 20px rgba(15,23,42,0.06);
+      white-space: nowrap;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      gap: 20px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid rgba(216,225,239,0.95);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+    .label {
+      font-weight: 800;
+      margin-bottom: 12px;
+      font-size: 22px;
+      letter-spacing: -0.01em;
+    }
+    textarea {
+      width: 100%;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      font-size: 16px;
+      outline: none;
+      background: rgba(255,255,255,0.98);
+      transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+    }
+    textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(37,99,235,0.12);
+      transform: translateY(-1px);
+    }
+    #inputText {
+      min-height: 220px;
+      resize: vertical;
+      line-height: 1.8;
+    }
+    #latexOutput {
+      min-height: 120px;
+      resize: vertical;
+      line-height: 1.8;
+      font-family: Consolas, Monaco, monospace;
+    }
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 11px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+    }
+    button:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.02);
+    }
+    button.primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      box-shadow: 0 8px 18px rgba(37,99,235,0.18);
+    }
+    button.secondary {
+      background: linear-gradient(135deg, var(--secondary), var(--secondary-2));
+      box-shadow: 0 8px 18px rgba(71,85,105,0.18);
+    }
+    button.success {
+      background: linear-gradient(135deg, var(--success), var(--success-2));
+      box-shadow: 0 8px 18px rgba(5,150,105,0.18);
+    }
+    button.warn {
+      background: linear-gradient(135deg, var(--warn), var(--warn-2));
+      box-shadow: 0 8px 18px rgba(180,83,9,0.18);
+    }
+    .preview {
+      min-height: 140px;
+      padding: 18px;
+      border: 1px dashed #cdd7e6;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #fcfdff 0%, #f8fbff 100%);
+      overflow-x: auto;
+    }
+    .status {
+      margin-top: 10px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .examples {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .example-item {
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      cursor: pointer;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+      transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+    .example-item:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(15,23,42,0.06);
+    }
+    .small {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.8;
+    }
+    .candidate {
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+      margin-top: 12px;
+      cursor: pointer;
+      transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+    .candidate:hover {
+      transform: translateY(-1px);
+      border-color: #93c5fd;
+      box-shadow: 0 8px 18px rgba(37,99,235,0.10);
+    }
+    .candidate.active {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+      background: var(--active);
+    }
+    .candidate-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .candidate-latex {
+      font-family: Consolas, Monaco, monospace;
+      font-size: 14px;
+      margin: 6px 0 10px;
+      color: #334155;
+      word-break: break-all;
+    }
+    .candidate-preview {
+      min-height: 46px;
+      padding: 8px;
+      background: #fff;
+      border-radius: 10px;
+      border: 1px dashed var(--border);
+      overflow-x: auto;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: #e0e7ff;
+      color: #3730a3;
+      margin-left: 6px;
+    }
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: 1fr; }
+      .topbar { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <h1>中文数学口语 → MathType / Word / LaTeX 转换器</h1>
+      <div class="creator">制作人：dvipo</div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="label">输入中文数学表达</div>
+        <textarea id="inputText" placeholder="例如：
+德尔塔a
+x的平方加y的平方
+x的4次方
+x的三次方分之一
+a加b的平方
+德尔塔三分之根号a减1
+x趋于零时sinx比x
+y对x求偏导"></textarea>
+
+        <div class="buttons">
+          <button class="primary" onclick="convert()">转换</button>
+          <button class="secondary" onclick="insertTemplate('德尔塔a')">字母模板</button>
+          <button class="secondary" onclick="insertTemplate('x的平方加y的平方')">平方模板</button>
+          <button class="secondary" onclick="insertTemplate('x的三次方分之一')">倒数幂模板</button>
+          <button class="secondary" onclick="insertTemplate('i从一到n求和i平方')">求和模板</button>
+          <button class="warn" onclick="clearAll()">清空</button>
+        </div>
+
+        <div class="status" id="statusText">等待输入。</div>
+
+        <div class="label" style="margin-top:18px;">常用示例（点击填入）</div>
+        <div class="examples">
+          <div class="example-item" onclick="fillExample(this)">德尔塔a</div>
+          <div class="example-item" onclick="fillExample(this)">x的平方加y的平方</div>
+          <div class="example-item" onclick="fillExample(this)">x的4次方</div>
+          <div class="example-item" onclick="fillExample(this)">a的n次方</div>
+          <div class="example-item" onclick="fillExample(this)">x的三次方分之一</div>
+          <div class="example-item" onclick="fillExample(this)">a加b的平方</div>
+          <div class="example-item" onclick="fillExample(this)">德尔塔三分之根号a减1</div>
+          <div class="example-item" onclick="fillExample(this)">根号a加一分之一</div>
+          <div class="example-item" onclick="fillExample(this)">德尔塔a分之一</div>
+          <div class="example-item" onclick="fillExample(this)">i从一到n求和i平方</div>
+          <div class="example-item" onclick="fillExample(this)">x趋于零时sinx比x</div>
+          <div class="example-item" onclick="fillExample(this)">y对x求偏导</div>
+          <div class="example-item" onclick="fillExample(this)">q等于拉姆达x减一除b减一</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">主输出 LaTeX</div>
+        <textarea id="latexOutput" readonly placeholder="当前选中的 LaTeX 会显示在这里"></textarea>
+        <div class="buttons">
+          <button class="success" onclick="copyLatex()">复制到 Word / MathType</button>
+          <button class="secondary" onclick="copyPlainPreview()">复制预览文本</button>
+        </div>
+        <div class="label" style="margin-top:18px;">主结果预览</div>
+        <div class="preview" id="preview"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <div class="label">候选结果</div>
+      <div id="candidates" class="small">当前没有候选结果。</div>
+    </div>
+  </div>
+
+  <script>
+    const GREEK = {
+      '德尔塔': '\\Delta', 'delta': '\\Delta',
+      '阿尔法': '\\alpha', 'alpha': '\\alpha',
+      '贝塔': '\\beta', 'beta': '\\beta',
+      '伽马': '\\gamma', 'gamma': '\\gamma',
+      '拉姆达': '\\lambda', 'lambda': '\\lambda',
+      '缪': '\\mu', 'mu': '\\mu',
+      '派': '\\pi', 'pi': '\\pi',
+      '西塔': '\\theta', 'theta': '\\theta',
+      '斐': '\\phi', 'phi': '\\phi',
+      '西格玛': '\\sigma', 'sigma': '\\sigma',
+      '欧米伽': '\\omega', 'omega': '\\omega'
+    };
+
+    const COMPARE_OPS = {
+      '等于': '=', '不等于': '\\ne', '大于': '>', '小于': '<', '大于等于': '\\ge', '小于等于': '\\le'
+    };
+
+    const KEYWORDS = [
+      '大于等于', '小于等于', '不等于', '根号下', '根号', '绝对值', '除以', '分之', '趋于', '求偏导', '求导', '求和', '左括号', '右括号',
+      '平方', '立方', '加', '减', '乘', '从', '到', '时', '对', '等于', '下标', '上标'
+    ].concat(Object.keys(GREEK));
+
+    function renderPreview(el, latex) {
+      el.innerHTML = latex ? `$$${latex}$$` : '';
+      if (window.MathJax) MathJax.typesetPromise([el]).catch(() => {});
+    }
+
+    function makeCandidate(label, latex, reason) {
+      return { label, latex: latex.replace(/\s+/g, ' ').trim(), reason };
+    }
+
+    function uniqueCandidates(arr) {
+      const seen = new Set();
+      return arr.filter(x => x && x.latex && !seen.has(x.latex) && seen.add(x.latex));
+    }
+
+    function isChineseNumberToken(str) {
+      return /^负?[零一二两三四五六七八九十百千万点]+$/.test(str);
+    }
+
+    function chineseNumberToArabic(str) {
+      const digit = { '零':0,'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9 };
+      const unit = { '十':10,'百':100,'千':1000,'万':10000 };
+      if (!str) return str;
+      if (str.startsWith('负')) return '-' + chineseNumberToArabic(str.slice(1));
+      if (str.includes('点')) {
+        const [i, d] = str.split('点');
+        const intPart = i ? chineseNumberToArabic(i) : '0';
+        const decPart = d.split('').map(ch => digit.hasOwnProperty(ch) ? digit[ch] : ch).join('');
+        return `${intPart}.${decPart}`;
+      }
+      if (digit.hasOwnProperty(str)) return String(digit[str]);
+      if (str === '十') return '10';
+      let result = 0;
+      let temp = 0;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (digit.hasOwnProperty(ch)) temp = digit[ch];
+        else if (unit.hasOwnProperty(ch)) {
+          if (temp === 0) temp = 1;
+          result += temp * unit[ch];
+          temp = 0;
+        }
+      }
+      result += temp;
+      return String(result || 0);
+    }
+
+    function normalizeChineseNumbers(text) {
+      return text.replace(/负?[零一二两三四五六七八九十百千万点]+/g, m => isChineseNumberToken(m) ? chineseNumberToArabic(m) : m);
+    }
+
+    function normalizeText(input) {
+      let s = normalizeChineseNumbers(String(input || '').trim());
+      s = s.replace(/[，,]/g, ' ')
+           .replace(/[；;]/g, ' ')
+           .replace(/[：:]/g, ' ')
+           .replace(/[（(]/g, ' 左括号 ')
+           .replace(/[）)]/g, ' 右括号 ')
+           .replace(/一分之一/g, ' 1分之1 ')
+           .replace(/一次方/g, ' 1次方 ')
+           .replace(/二次方/g, ' 2次方 ')
+           .replace(/三次方/g, ' 3次方 ')
+           .replace(/四次方/g, ' 4次方 ')
+           .replace(/五次方/g, ' 5次方 ')
+           .replace(/六次方/g, ' 6次方 ')
+           .replace(/七次方/g, ' 7次方 ')
+           .replace(/八次方/g, ' 8次方 ')
+           .replace(/九次方/g, ' 9次方 ')
+           .replace(/十次方/g, ' 10次方 ')
+           .replace(/的平方/g, ' 平方 ')
+           .replace(/平方的/g, ' 平方 ')
+           .replace(/的立方/g, ' 立方 ')
+           .replace(/立方的/g, ' 立方 ')
+           .replace(/的([0-9a-zA-Z]+)次方/g, ' $1次方 ')
+           .replace(/开平方/g, ' 根号下 ')
+           .replace(/开根号/g, ' 根号下 ')
+           .replace(/平方根/g, ' 根号下 ')
+           .replace(/加上/g, ' 加 ')
+           .replace(/减去/g, ' 减 ')
+           .replace(/乘以/g, ' 乘 ')
+           .replace(/比上/g, ' 除以 ')
+           .replace(/比/g, ' 除以 ')
+           .replace(/趋近于/g, ' 趋于 ')
+           .replace(/趋近/g, ' 趋于 ')
+           .replace(/趋向于/g, ' 趋于 ')
+           .replace(/大于或等于/g, ' 大于等于 ')
+           .replace(/小于或等于/g, ' 小于等于 ')
+           .replace(/正弦/g, ' sin ')
+           .replace(/余弦/g, ' cos ')
+           .replace(/正切/g, ' tan ')
+           .replace(/自然对数/g, ' ln ')
+           .replace(/绝对值/g, ' 绝对值 ')
+           .replace(/([a-zA-Z0-9]+)和([a-zA-Z0-9]+)的和/g, '$1 加 $2')
+           .replace(/([a-zA-Z0-9]+)与([a-zA-Z0-9]+)的和/g, '$1 加 $2')
+           .replace(/([a-zA-Z0-9]+)和([a-zA-Z0-9]+)的差/g, '$1 减 $2')
+           .replace(/([a-zA-Z0-9]+)与([a-zA-Z0-9]+)的差/g, '$1 减 $2')
+           .replace(/([a-zA-Z0-9]+)和([a-zA-Z0-9]+)的积/g, '$1 乘 $2')
+           .replace(/([a-zA-Z0-9]+)与([a-zA-Z0-9]+)的积/g, '$1 乘 $2')
+           .replace(/([a-zA-Z0-9]+)和([a-zA-Z0-9]+)的商/g, '$1 除以 $2')
+           .replace(/([a-zA-Z0-9]+)与([a-zA-Z0-9]+)的商/g, '$1 除以 $2');
+
+      const kws = [...KEYWORDS].sort((a, b) => b.length - a.length);
+      for (const kw of kws) {
+        const re = new RegExp(kw, 'g');
+        s = s.replace(re, ` ${kw} `);
+      }
+      s = s.replace(/\s+/g, ' ').trim();
+      return s;
+    }
+
+    function splitTokens(s) {
+      return s.split(/\s+/).filter(Boolean);
+    }
+
+    function parseToken(tok) {
+      if (GREEK[tok]) return GREEK[tok];
+      for (const key of Object.keys(GREEK).sort((a,b)=>b.length-a.length)) {
+        if (tok.startsWith(key) && tok.length > key.length) {
+          return `${GREEK[key]} ${parseToken(tok.slice(key.length))}`;
+        }
+      }
+      if (/^sin([a-zA-Z0-9]+)$/.test(tok)) return tok.replace(/^sin(.+)$/, '\\sin $1');
+      if (/^cos([a-zA-Z0-9]+)$/.test(tok)) return tok.replace(/^cos(.+)$/, '\\cos $1');
+      if (/^tan([a-zA-Z0-9]+)$/.test(tok)) return tok.replace(/^tan(.+)$/, '\\tan $1');
+      if (/^ln([a-zA-Z0-9]+)$/.test(tok)) return tok.replace(/^ln(.+)$/, '\\ln $1');
+      return tok;
+    }
+
+    function isPowerToken(tok) {
+      return tok === '平方' || tok === '立方' || /^[0-9a-zA-Z]+次方$/.test(tok);
+    }
+
+    function powerLatex(base, tok) {
+      if (tok === '平方') return `${base}^{2}`;
+      if (tok === '立方') return `${base}^{3}`;
+      return `${base}^{${tok.replace(/次方$/, '')}}`;
+    }
+
+    function splitTopLevel(tokens, ops) {
+      const parts = [];
+      let depth = 0;
+      let start = 0;
+      for (let i = 0; i < tokens.length; i++) {
+        if (tokens[i] === '左括号') depth++;
+        if (tokens[i] === '右括号') depth = Math.max(0, depth - 1);
+        if (depth === 0 && ops.includes(tokens[i])) {
+          parts.push({ type: 'expr', tokens: tokens.slice(start, i) });
+          parts.push({ type: 'op', op: tokens[i] });
+          start = i + 1;
+        }
+      }
+      parts.push({ type: 'expr', tokens: tokens.slice(start) });
+      return parts;
+    }
+
+    function parseFromTokens(tokens) {
+      if (!tokens.length) return '';
+
+      let parts = splitTopLevel(tokens, Object.keys(COMPARE_OPS));
+      if (parts.length > 1) {
+        return parts.map(p => p.type === 'op' ? COMPARE_OPS[p.op] : parseFromTokens(p.tokens)).join(' ');
+      }
+
+      parts = splitTopLevel(tokens, ['加','减']);
+      if (parts.length > 1) {
+        return parts.map(p => p.type === 'op' ? (p.op === '加' ? '+' : '-') : parseFromTokens(p.tokens)).join(' ');
+      }
+
+      parts = splitTopLevel(tokens, ['乘','除以','分之']);
+      if (parts.length > 1) {
+        let value = parseFromTokens(parts[0].tokens);
+        for (let i = 1; i < parts.length; i += 2) {
+          const op = parts[i].op;
+          const right = parseFromTokens(parts[i + 1].tokens);
+          if (op === '乘') value = `${value} \\cdot ${right}`;
+          else if (op === '除以') value = `\\frac{${value}}{${right}}`;
+          else if (op === '分之') value = `\\frac{${right}}{${value}}`;
+        }
+        return value;
+      }
+
+      const s = tokens.join(' ');
+      let m = s.match(/^([a-zA-Z]) 从 (.+) 到 (.+) 求和 (.+)$/);
+      if (m) return `\\sum_{${m[1]}=${parseExpr(m[2])}}^{${parseExpr(m[3])}} ${parseExpr(m[4])}`;
+
+      m = s.match(/^(.+) 对 ([a-zA-Z]+) 求偏导$/);
+      if (m) return `\\frac{\\partial ${parseExpr(m[1])}}{\\partial ${parseExpr(m[2])}}`;
+      m = s.match(/^对 ([a-zA-Z]+) 求偏导 (.+)$/);
+      if (m) return `\\frac{\\partial ${parseExpr(m[2])}}{\\partial ${parseExpr(m[1])}}`;
+      m = s.match(/^(.+) 对 ([a-zA-Z]+) 求导$/);
+      if (m) return `\\frac{d ${parseExpr(m[1])}}{d ${parseExpr(m[2])}}`;
+      m = s.match(/^([a-zA-Z]+) 趋于 (.+) 时 (.+)$/);
+      if (m) return `\\lim_{${m[1]}\\to${parseExpr(m[2])}} ${parseExpr(m[3])}`;
+
+      if (tokens[0] === '根号下' || tokens[0] === '根号') {
+        return `\\sqrt{${parseFromTokens(tokens.slice(1))}}`;
+      }
+      if (tokens[0] === '绝对值') {
+        return `\\left|${parseFromTokens(tokens.slice(1))}\\right|`;
+      }
+
+      if (tokens[0] === '左括号' && tokens[tokens.length - 1] === '右括号') {
+        return `\\left(${parseFromTokens(tokens.slice(1, -1))}\\right)`;
+      }
+
+      const out = [];
+      for (let i = 0; i < tokens.length; i++) {
+        const tok = tokens[i];
+        if (tok === '左括号') {
+          let depth = 1;
+          let j = i + 1;
+          for (; j < tokens.length; j++) {
+            if (tokens[j] === '左括号') depth++;
+            if (tokens[j] === '右括号') {
+              depth--;
+              if (depth === 0) break;
+            }
+          }
+          out.push(`\\left(${parseFromTokens(tokens.slice(i + 1, j))}\\right)`);
+          i = j;
+          continue;
+        }
+        if (/^[a-zA-Z]+$/.test(tok) && tokens[i + 1] === '下标' && tokens[i + 2]) {
+          out.push(`${tok}_{${parseToken(tokens[i + 2])}}`);
+          i += 2;
+          continue;
+        }
+        if (/^[a-zA-Z]+$/.test(tok) && tokens[i + 1] === '上标' && tokens[i + 2]) {
+          out.push(`${tok}^{${parseToken(tokens[i + 2])}}`);
+          i += 2;
+          continue;
+        }
+        if ((/^[a-zA-Z0-9]+$/.test(tok) || /^\\[A-Za-z]+$/.test(tok)) && tokens[i + 1] && isPowerToken(tokens[i + 1])) {
+          out.push(powerLatex(parseToken(tok), tokens[i + 1]));
+          i += 1;
+          continue;
+        }
+        out.push(parseToken(tok));
+      }
+      return out.join(' ').replace(/\s+/g, ' ').trim();
+    }
+
+    function parseExpr(raw) {
+      return parseFromTokens(splitTokens(normalizeText(raw)));
+    }
+
+    function buildCandidates(input) {
+      const s = normalizeText(input);
+      const candidates = [];
+      let m;
+
+      m = s.match(/^德尔塔 ([a-zA-Z0-9]+) 分之 1$/);
+      if (m) {
+        candidates.push(makeCandidate('解释 1', `\\Delta \\frac{1}{${m[1]}}`, '按“德尔塔 × (1/a)”理解。'));
+        candidates.push(makeCandidate('解释 2', `\\frac{\\Delta}{${m[1]}}`, '按“德尔塔 / a”理解。'));
+        candidates.push(makeCandidate('解释 3', `\\frac{1}{\\Delta ${m[1]}}`, '按“1 / (德尔塔a)”理解。'));
+        return uniqueCandidates(candidates);
+      }
+
+      m = s.match(/^([a-zA-Z0-9]+) (平方|立方|[0-9a-zA-Z]+次方) 分之 1$/);
+      if (m) {
+        const pow = m[2] === '平方' ? '2' : m[2] === '立方' ? '3' : m[2].replace(/次方$/, '');
+        candidates.push(makeCandidate('解释 1', `\\frac{1}{${m[1]}^{${pow}}}`, '按“1 / x^n”理解。'));
+        candidates.push(makeCandidate('解释 2', `${m[1]}^{\\frac{1}{${pow}}}`, '按“x 的 1/n 次方”理解。'));
+        candidates.push(makeCandidate('解释 3', `\\left(\\frac{1}{${m[1]}}\\right)^{${pow}}`, '按“(1/x)^n”理解。'));
+        return uniqueCandidates(candidates);
+      }
+
+      m = s.match(/^([a-zA-Z0-9]+) (加|减|乘|除以) ([a-zA-Z0-9]+) (平方|立方|[0-9a-zA-Z]+次方)$/);
+      if (m) {
+        const pow = m[4] === '平方' ? '2' : m[4] === '立方' ? '3' : m[4].replace(/次方$/, '');
+        const op = m[2];
+        if (op === '加') {
+          candidates.push(makeCandidate('解释 1', `${m[1]} + ${m[3]}^{${pow}}`, '按“a + b^n”理解。'));
+          candidates.push(makeCandidate('解释 2', `\\left(${m[1]}+${m[3]}\\right)^{${pow}}`, '按“(a+b)^n”理解。'));
+        } else if (op === '减') {
+          candidates.push(makeCandidate('解释 1', `${m[1]} - ${m[3]}^{${pow}}`, '按“a - b^n”理解。'));
+          candidates.push(makeCandidate('解释 2', `\\left(${m[1]}-${m[3]}\\right)^{${pow}}`, '按“(a-b)^n”理解。'));
+        } else if (op === '乘') {
+          candidates.push(makeCandidate('解释 1', `${m[1]} \\cdot ${m[3]}^{${pow}}`, '按“a·b^n”理解。'));
+          candidates.push(makeCandidate('解释 2', `\\left(${m[1]}\\cdot${m[3]}\\right)^{${pow}}`, '按“(ab)^n”理解。'));
+        } else if (op === '除以') {
+          candidates.push(makeCandidate('解释 1', `\\frac{${m[1]}}{${m[3]}^{${pow}}}`, '按“a / b^n”理解。'));
+          candidates.push(makeCandidate('解释 2', `\\left(\\frac{${m[1]}}{${m[3]}}\\right)^{${pow}}`, '按“(a/b)^n”理解。'));
+        }
+        return uniqueCandidates(candidates);
+      }
+
+      m = s.match(/^德尔塔 ([0-9]+) 分之 (.+)$/);
+      if (m) {
+        const rhs = parseExpr(m[2]);
+        candidates.push(makeCandidate('解释 1', `\\Delta \\cdot \\frac{${rhs}}{${m[1]}}`, '按“德尔塔乘以三分之某式”理解。'));
+        candidates.push(makeCandidate('解释 2', `\\frac{${rhs}}{${m[1]}\\Delta}`, '按“某式除以三德尔塔”理解。'));
+        candidates.push(makeCandidate('解释 3', `\\frac{\\Delta}{${m[1]}}\\left(${rhs}\\right)`, '按“德尔塔的三分之一乘某式”理解。'));
+        return uniqueCandidates(candidates);
+      }
+
+      m = s.match(/^根号 ([a-zA-Z0-9]+) 加 ([a-zA-Z0-9]+)$/);
+      if (m) {
+        candidates.push(makeCandidate('解释 1', `\\sqrt{${m[1]}} + ${m[2]}`, '根号只作用于 a。'));
+        candidates.push(makeCandidate('解释 2', `\\sqrt{${m[1]}+${m[2]}}`, '把 a+b 整体看成根号里的内容。'));
+        return uniqueCandidates(candidates);
+      }
+
+      m = s.match(/^根号 ([a-zA-Z0-9]+) 加 1 分之 1$/);
+      if (m) {
+        candidates.push(makeCandidate('解释 1', `\\sqrt{${m[1]}} + \\frac{1}{1}`, '根号只作用于 a，再加 1/1。'));
+        candidates.push(makeCandidate('解释 2', `\\sqrt{${m[1]}+\\frac{1}{1}}`, '把 a+1/1 整体放进根号。'));
+        candidates.push(makeCandidate('解释 3', `\\sqrt{${m[1]}} + 1`, '把一分之一按 1 的口语近似理解。'));
+        return uniqueCandidates(candidates);
+      }
+
+      m = s.match(/^([a-zA-Z0-9]+) 除以 ([a-zA-Z0-9]+) 加 ([a-zA-Z0-9]+)$/);
+      if (m) {
+        candidates.push(makeCandidate('解释 1', `\\frac{${m[1]}}{${m[2]}} + ${m[3]}`, '按先除后加理解。'));
+        candidates.push(makeCandidate('解释 2', `\\frac{${m[1]}}{${m[2]}+${m[3]}}`, '把 a+b 整体看成分母。'));
+        return uniqueCandidates(candidates);
+      }
+
+      m = s.match(/^绝对值 ([a-zA-Z0-9]+) 加 ([a-zA-Z0-9]+)$/);
+      if (m) {
+        candidates.push(makeCandidate('解释 1', `\\left|${m[1]}\\right| + ${m[2]}`, '按 |x| + y 理解。'));
+        candidates.push(makeCandidate('解释 2', `\\left|${m[1]}+${m[2]}\\right|`, '按 |x+y| 理解。'));
+        return uniqueCandidates(candidates);
+      }
+
+      m = s.match(/^([a-zA-Z]+) 等于 拉姆达 ([a-zA-Z]+) 减 1 除以 ([a-zA-Z]+) 减 1$/);
+      if (m) {
+        candidates.push(makeCandidate('解释 1', `${m[1]} = \\lambda ${m[2]} - \\frac{1}{${m[3]}} - 1`, '按“λx - 1/b - 1”理解。'));
+        candidates.push(makeCandidate('解释 2', `${m[1]} = \\frac{\\lambda ${m[2]} - 1}{${m[3]} - 1}`, '按“(λx-1)/(b-1)”理解。'));
+        candidates.push(makeCandidate('解释 3', `${m[1]} = \\lambda \\frac{${m[2]} - 1}{${m[3]} - 1}`, '按“λ(x-1)/(b-1)”理解。'));
+        return uniqueCandidates(candidates);
+      }
+
+      candidates.push(makeCandidate('主结果', parseExpr(input), '程序认为这是最常见的理解。'));
+      return uniqueCandidates(candidates);
+    }
+
+    function setMainResult(latex, idx = 0) {
+      document.getElementById('latexOutput').value = latex || '';
+      renderPreview(document.getElementById('preview'), latex || '');
+      document.querySelectorAll('.candidate').forEach((el, i) => {
+        el.classList.toggle('active', i === idx);
+        const badge = el.querySelector('.badge');
+        if (badge) badge.textContent = i === idx ? '当前主输出' : '点击切换';
+      });
+    }
+
+    function renderCandidates(candidates) {
+      const box = document.getElementById('candidates');
+      if (!candidates.length) {
+        box.innerHTML = '当前没有候选结果。';
+        return;
+      }
+      box.innerHTML = candidates.map((c, idx) => `
+        <div class="candidate ${idx === 0 ? 'active' : ''}" data-index="${idx}">
+          <div class="candidate-title">${c.label}<span class="badge">${idx === 0 ? '当前主输出' : '点击切换'}</span></div>
+          <div class="small">${c.reason}</div>
+          <div class="candidate-latex">${c.latex}</div>
+          <div class="candidate-preview" id="candidate-preview-${idx}"></div>
+        </div>
+      `).join('');
+      candidates.forEach((c, idx) => renderPreview(document.getElementById(`candidate-preview-${idx}`), c.latex));
+      box.querySelectorAll('.candidate').forEach(el => {
+        el.addEventListener('click', () => {
+          const idx = Number(el.dataset.index || 0);
+          setMainResult(candidates[idx].latex, idx);
+          document.getElementById('statusText').textContent = `已切换到候选结果 ${idx + 1}。`;
+        });
+      });
+    }
+
+    function convert() {
+      const input = document.getElementById('inputText').value.trim();
+      const status = document.getElementById('statusText');
+      if (!input) {
+        clearAll();
+        status.textContent = '请输入内容后再转换。';
+        return;
+      }
+      try {
+        const candidates = buildCandidates(input);
+        renderCandidates(candidates);
+        setMainResult(candidates[0]?.latex || '', 0);
+        status.textContent = candidates.length > 1 ? `转换完成。检测到 ${candidates.length} 种合理解释，当前已默认采用第一种。` : '转换完成。';
+      } catch (e) {
+        document.getElementById('latexOutput').value = '';
+        document.getElementById('preview').innerHTML = '';
+        document.getElementById('candidates').innerHTML = '转换失败。';
+        status.textContent = '转换失败：' + e.message;
+      }
+    }
+
+    function copyLatex() {
+      const text = document.getElementById('latexOutput').value;
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(() => {
+        alert('已复制 LaTeX，可粘贴到 Word 公式或 MathType。\nWord：Alt + = 后粘贴。');
+      });
+    }
+
+    function copyPlainPreview() {
+      const text = document.getElementById('preview').innerText.trim();
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(() => alert('已复制预览文本。'));
+    }
+
+    function clearAll() {
+      document.getElementById('inputText').value = '';
+      document.getElementById('latexOutput').value = '';
+      document.getElementById('preview').innerHTML = '';
+      document.getElementById('candidates').innerHTML = '当前没有候选结果。';
+      document.getElementById('statusText').textContent = '已清空。';
+    }
+
+    function fillExample(el) {
+      document.getElementById('inputText').value = el.textContent.trim();
+      convert();
+    }
+
+    function insertTemplate(text) {
+      document.getElementById('inputText').value = text;
+      convert();
+    }
+
+    function runSelfTests() {
+      const tests = [
+        ['德尔塔a', '\\Delta a'],
+        ['x的平方加y的平方', 'x^{2} + y^{2}'],
+        ['x的4次方', 'x^{4}'],
+        ['a的n次方', 'a^{n}'],
+        ['i从一到n求和i平方', '\\sum_{i=1}^{n} i^{2}']
+      ];
+      const failed = [];
+      for (const [input, expected] of tests) {
+        const got = buildCandidates(input)[0]?.latex || '';
+        if (got !== expected) failed.push({ input, got, expected });
+      }
+      if (failed.length) {
+        console.error('内置测试失败：', failed);
+        document.getElementById('statusText').textContent = '内置测试未全部通过，请继续修正。';
+      }
+    }
+
+    window.addEventListener('load', runSelfTests);
+  </script>
+</body>
+</html>
